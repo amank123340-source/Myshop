@@ -1,0 +1,8 @@
+{
+  "name": "My Shop",
+  "description": "My Shop (माय शॉप) - सबसे सस्ता, सबसे अधिक डिस्काउंट में सामान प्राप्त करें। High-tech electronics e-commerce store with 80% mega discounts, smooth sliding showcase, comprehensive catalog, and instant UPI payments.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
