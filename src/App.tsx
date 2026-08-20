@@ -12,7 +12,6 @@ import { SolutionsView } from './components/SolutionsView';
 import { AboutView } from './components/AboutView';
 import { SupportView } from './components/SupportView';
 import { OrdersView } from './components/OrdersView';
-import { PromptStudioView } from './components/PromptStudioView';
 import { ProductLandingPage } from './components/ProductLandingPage';
 import { BrowserFrame } from './components/BrowserFrame';
 import { MultiDeviceMockupSection } from './components/MultiDeviceMockupSection';
@@ -270,10 +269,6 @@ export default function App() {
 
           {activeTab === 'solutions' && (
             <SolutionsView onShopClick={handleScrollToShop} />
-          )}
-
-          {activeTab === 'prompts' && (
-            <PromptStudioView onShopNow={handleScrollToShop} />
           )}
 
           {activeTab === 'support' && (

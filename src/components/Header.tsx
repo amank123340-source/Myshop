@@ -146,11 +146,10 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Desktop Navigation Links */}
             <nav className="hidden md:flex items-center gap-1">
-              {(['shop', 'oneplus-15r', 'orders', 'solutions', 'prompts', 'support', 'about'] as ActiveTab[]).map((tab) => {
+              {(['shop', 'oneplus-15r', 'orders', 'solutions', 'support', 'about'] as ActiveTab[]).map((tab) => {
                 let label = tab.charAt(0).toUpperCase() + tab.slice(1);
                 if (tab === 'oneplus-15r') label = 'OnePlus 15R';
                 if (tab === 'orders') label = 'Orders & Cart';
-                if (tab === 'prompts') label = 'AI Prompt Studio';
                 const isActive = activeTab === tab;
                 return (
                   <button
@@ -177,11 +176,6 @@ export const Header: React.FC<HeaderProps> = ({
                     {tab === 'orders' && cartCount > 0 && (
                       <span className="px-1.5 py-0.2 rounded-full bg-orange-600 text-white text-[10px] font-extrabold shadow-sm">
                         {cartCount}
-                      </span>
-                    )}
-                    {tab === 'prompts' && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-orange-600/30 border border-orange-500/40 text-orange-400 text-[9px] font-extrabold">
-                        NEW
                       </span>
                     )}
                     {isActive && (
@@ -380,11 +374,10 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Mobile Horizontal Navigation Tabs Bar */}
         <div className="flex md:hidden items-center gap-1.5 py-1.5 overflow-x-auto no-scrollbar border-t border-slate-800/80">
-          {(['shop', 'oneplus-15r', 'orders', 'solutions', 'prompts', 'support', 'about'] as ActiveTab[]).map((tab) => {
+          {(['shop', 'oneplus-15r', 'orders', 'solutions', 'support', 'about'] as ActiveTab[]).map((tab) => {
             let label = tab.charAt(0).toUpperCase() + tab.slice(1);
             if (tab === 'oneplus-15r') label = '🔥 OnePlus 15R (80% Off)';
             if (tab === 'orders') label = 'Orders & Cart';
-            if (tab === 'prompts') label = 'AI Prompts';
             const isActive = activeTab === tab;
             return (
               <button

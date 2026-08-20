@@ -68,4 +68,4 @@ export interface PlacedOrder {
   customerAddress?: string;
 }
 
-export type ActiveTab = 'shop' | 'oneplus-15r' | 'orders' | 'solutions' | 'prompts' | 'support' | 'about';
+export type ActiveTab = 'shop' | 'oneplus-15r' | 'orders' | 'solutions' | 'support' | 'about';
