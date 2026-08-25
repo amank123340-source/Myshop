@@ -17,9 +17,12 @@ import {
   RefreshCw,
   FileText,
   Sparkles,
-  ChevronRight
+  ChevronRight,
+  Printer,
+  Share2
 } from 'lucide-react';
 import { CartItem, Product, PlacedOrder } from '../types';
+import { DeliverySlipModal } from './DeliverySlipModal';
 
 interface OrdersViewProps {
   cartItems: CartItem[];
@@ -42,6 +45,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     cartItems.length === 0 && placedOrders.length > 0 ? 'my_orders' : 'cart_and_pay'
   );
   const [selectedUpiApp, setSelectedUpiApp] = useState<'gpay' | 'phonepe' | 'paytm' | 'qr'>('gpay');
+  const [selectedSlipOrder, setSelectedSlipOrder] = useState<PlacedOrder | null>(null);
 
   const cartTotalAmount = cartItems.reduce(
     (sum, item) => sum + item.product.price * item.quantity,
@@ -482,6 +486,17 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       </div>
                     </div>
 
+                    {/* Customer Actions */}
+                    <div className="mt-3 pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => setSelectedSlipOrder(order)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 cursor-pointer transition-all active:scale-95"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-orange-400" />
+                        <span>रसीद / इनवॉइस प्रिंट करें</span>
+                      </button>
+                    </div>
+
                   </div>
                 ))
               )}
@@ -491,6 +506,15 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         )}
 
       </div>
+
+      {/* Customer Delivery Slip Modal */}
+      {selectedSlipOrder && (
+        <DeliverySlipModal
+          order={selectedSlipOrder}
+          isOpen={selectedSlipOrder !== null}
+          onClose={() => setSelectedSlipOrder(null)}
+        />
+      )}
     </div>
   );
 };

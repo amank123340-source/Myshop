@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Star, ShoppingBag, Eye, Check, Tag, Zap } from 'lucide-react';
+import { Star, ShoppingBag, Eye, Check, Tag, Zap, Video, Store } from 'lucide-react';
 import { Product } from '../types';
+import { SafeImage } from './SafeImage';
 
 interface ProductCardProps {
   product: Product;
@@ -9,7 +10,7 @@ interface ProductCardProps {
   onQuickView: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+export const ProductCard: React.FC<ProductCardProps> = React.memo(({
   product,
   onAddToCart,
   onBuyNow,
@@ -46,25 +47,40 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     >
       {/* 1. MAXIMIZED PRODUCT HERO IMAGE (Occupies ~68-70% of total card area) */}
       <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] rounded-lg sm:rounded-xl overflow-hidden bg-stone-100/70 border border-stone-200/60 shadow-inner flex items-center justify-center">
-        <img
+        <SafeImage
           src={product.image}
           alt={product.name}
+          category={product.category}
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
-          loading="lazy"
         />
 
-        {/* Minimalist Top-Left Discount Pill */}
-        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 flex items-center gap-1 z-10">
-          <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[8px] sm:text-[9px] font-extrabold tracking-tight shadow-xs flex items-center gap-0.5">
-            <Tag className="w-2.5 h-2.5" />
-            <span>{discountPercent}% OFF</span>
-          </span>
+        {/* Minimalist Top-Left Discount Pill & Condition */}
+        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 flex flex-col gap-1 z-10 items-start">
+          <div className="flex items-center gap-1">
+            <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[8px] sm:text-[9px] font-extrabold tracking-tight shadow-xs flex items-center gap-0.5">
+              <Tag className="w-2.5 h-2.5" />
+              <span>{discountPercent}% OFF</span>
+            </span>
+            {product.condition && product.condition !== 'Brand New' && (
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[8px] font-extrabold tracking-tight shadow-xs">
+                {product.condition}
+              </span>
+            )}
+          </div>
           {product.badge && product.badge !== '80% OFF' && (
             <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-full bg-stone-900/80 backdrop-blur-xs text-white text-[8px] font-semibold tracking-tight shadow-xs">
               {product.badge}
             </span>
           )}
         </div>
+
+        {/* Demo Video Indicator if available */}
+        {product.videoUrl && (
+          <div className="absolute top-1.5 right-8 sm:top-2 sm:right-9 px-1.5 py-0.5 rounded-full bg-purple-600/90 text-white text-[8px] font-bold flex items-center gap-0.5 shadow-xs z-10 animate-pulse">
+            <Video className="w-2.5 h-2.5" />
+            <span>Video</span>
+          </div>
+        )}
 
         {/* Minimalist Quick View Button */}
         <button
@@ -85,19 +101,29 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-white text-[8px] font-medium tracking-wide">
           {product.category.replace('-', ' ')}
         </div>
+
+        {/* Vendor ID watermark on bottom right */}
+        {product.vendorId && (
+          <div className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 px-1.5 py-0.5 rounded bg-stone-900/80 backdrop-blur-xs text-orange-400 text-[8px] font-mono font-bold flex items-center gap-0.5">
+            <Store className="w-2.5 h-2.5" />
+            <span>{product.vendorId}</span>
+          </div>
+        )}
       </div>
 
       {/* 2. COMPACT & MINIMALIST TYPOGRAPHY DIRECTLY BELOW IMAGE */}
       <div className="flex-1 flex flex-col justify-between pt-1.5 sm:pt-2 text-left">
         <div>
-          {/* Micro Rating Row */}
+          {/* Micro Rating & Seller Row */}
           <div className="flex items-center justify-between mb-0.5 text-[8px] sm:text-[9px] text-stone-500">
             <div className="flex items-center gap-1">
               <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
               <span className="font-bold text-stone-800">{product.rating}</span>
               <span className="text-stone-400">({product.reviewsCount})</span>
             </div>
-            <span className="text-emerald-700 font-bold uppercase tracking-wider">In Stock</span>
+            <span className="text-emerald-700 font-bold uppercase tracking-wider">
+              {product.sellerName ? `🏪 ${product.sellerName.slice(0, 14)}` : 'In Stock'}
+            </span>
           </div>
 
           {/* Sleek, Shorter Title */}
@@ -170,4 +196,5 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
     </div>
   );
-};
+});
+

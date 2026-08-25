@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   ShieldCheck, 
   Truck, 
@@ -10,15 +10,25 @@ import {
   Linkedin,
   Headphones,
   Mail,
-  ArrowRight
+  ArrowRight,
+  Lock,
+  FileText
 } from 'lucide-react';
 import { ActiveTab } from '../types';
+import { LegalPolicyModal, PolicyType } from './LegalPolicyModal';
 
 interface FooterProps {
   onNavigate: (tab: ActiveTab) => void;
+  onOpenAdminLogin?: () => void;
+  onOpenPermissionsModal?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdminLogin, onOpenPermissionsModal }) => {
+  const [activePolicyModal, setActivePolicyModal] = useState<PolicyType | null>(null);
+
+  const handleOpenPolicy = (type: PolicyType) => {
+    setActivePolicyModal(type);
+  };
   return (
     <footer className="bg-[#0f1219] text-slate-400 text-xs border-t border-slate-800">
       
@@ -144,22 +154,23 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div>
             <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">Orders & Support</h4>
             <ul className="space-y-2">
-              <li><button onClick={() => onNavigate('orders')} className="hover:text-white transition-colors text-orange-400 font-semibold">Orders & Cart Hub</button></li>
+              <li><button onClick={() => onNavigate('track-order')} className="hover:text-white transition-colors text-orange-400 font-bold flex items-center gap-1"><span>🚚 Track Live Order</span></button></li>
+              <li><button onClick={() => onNavigate('orders')} className="hover:text-white transition-colors text-slate-300 font-semibold">Orders & Cart Hub</button></li>
               <li><button onClick={() => onNavigate('orders')} className="hover:text-white transition-colors">Instant UPI Payment</button></li>
-              <li><button onClick={() => onNavigate('support')} className="hover:text-white transition-colors">Warranty & Claims</button></li>
-              <li><button onClick={() => onNavigate('support')} className="hover:text-white transition-colors">Service Centers (India)</button></li>
-              <li><button onClick={() => onNavigate('support')} className="hover:text-white transition-colors">Contact Support</button></li>
+              <li><button onClick={() => handleOpenPolicy('refund')} className="hover:text-white transition-colors">7-Day Replacement & Claims</button></li>
+              <li><button onClick={() => handleOpenPolicy('contact')} className="hover:text-white transition-colors">Contact Support & Grievance</button></li>
             </ul>
           </div>
 
           {/* Legal / Policy Column */}
           <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">Legal & Terms</h4>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">Legal & Trust</h4>
             <ul className="space-y-2">
-              <li><a href="#privacy" className="hover:text-white transition-colors">Privacy Policy</a></li>
-              <li><a href="#terms" className="hover:text-white transition-colors">Terms & Conditions</a></li>
-              <li><a href="#shipping" className="hover:text-white transition-colors">Shipping Policy</a></li>
-              <li><a href="#compliance" className="hover:text-white transition-colors">BIS & GST Compliant</a></li>
+              <li><button onClick={() => handleOpenPolicy('privacy')} className="hover:text-white transition-colors cursor-pointer text-left">Privacy Policy</button></li>
+              <li><button onClick={() => handleOpenPolicy('refund')} className="hover:text-white transition-colors cursor-pointer text-left">Refund & Return Policy</button></li>
+              <li><button onClick={() => handleOpenPolicy('shipping')} className="hover:text-white transition-colors cursor-pointer text-left">Shipping & Delivery Policy</button></li>
+              <li><button onClick={() => handleOpenPolicy('terms')} className="hover:text-white transition-colors cursor-pointer text-left">Terms & Conditions</button></li>
+              <li><button onClick={() => handleOpenPolicy('contact')} className="hover:text-white transition-colors cursor-pointer text-left">Grievance Redressal</button></li>
             </ul>
           </div>
 
@@ -200,11 +211,51 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         </div>
 
-        <div className="mt-6 text-center text-slate-500 text-[11px]">
-          © 2026 My Shop (माय शॉप) India. सबसे सस्ता, सबसे अधिक डिस्काउंट में सामान प्राप्त करें। All prices in INR (₹) inclusive of GST.
+        <div className="mt-6 pt-4 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
+          <div>
+            © 2026 My Shop (माय शॉप) India. सबसे सस्ता, सबसे अधिक डिस्काउंट में सामान प्राप्त करें। All prices in INR (₹) inclusive of GST.
+          </div>
+
+          <div className="flex items-center gap-4">
+            {onOpenPermissionsModal && (
+              <button
+                type="button"
+                onClick={onOpenPermissionsModal}
+                className="text-slate-500 hover:text-orange-400 transition-colors flex items-center gap-1 cursor-pointer text-[10px] tracking-wide"
+                title="कैमरा, माइक व लोकेशन अनुमतियाँ"
+              >
+                <ShieldCheck className="w-3 h-3 text-orange-400/80" />
+                <span>वेबसाइट अनुमतियाँ (Permissions)</span>
+              </button>
+            )}
+
+            <button
+              id="footer-owner-admin-link"
+              onClick={() => {
+                if (onOpenAdminLogin) {
+                  onOpenAdminLogin();
+                } else {
+                  onNavigate('master-admin');
+                }
+              }}
+              className="text-slate-600 hover:text-amber-400 transition-colors flex items-center gap-1 cursor-pointer text-[10px] tracking-wide"
+              title="मालिक प्राइवेट एक्सेस (Owner Admin Access)"
+            >
+              <Lock className="w-2.5 h-2.5 opacity-60" />
+              <span>Owner Admin</span>
+            </button>
+          </div>
         </div>
 
       </div>
+
+      {/* Interactive Trust & Compliance Legal Policy Modal */}
+      <LegalPolicyModal
+        isOpen={Boolean(activePolicyModal)}
+        onClose={() => setActivePolicyModal(null)}
+        policyType={activePolicyModal || 'privacy'}
+        onSelectPolicy={(t) => setActivePolicyModal(t)}
+      />
     </footer>
   );
 };

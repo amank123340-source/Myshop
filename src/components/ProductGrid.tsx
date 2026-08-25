@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { ProductCard } from './ProductCard';
 import { Product } from '../types';
 import { SlidersHorizontal, Tag, LayoutGrid, Columns2, Sparkles } from 'lucide-react';
@@ -8,15 +8,28 @@ interface ProductGridProps {
   onAddToCart: (product: Product) => void;
   onBuyNow: (product: Product) => void;
   onQuickView: (product: Product) => void;
+  selectedCategory?: string;
+  onSelectCategory?: (category: string) => void;
 }
 
-export const ProductGrid: React.FC<ProductGridProps> = ({
+export const ProductGrid: React.FC<ProductGridProps> = React.memo(({
   products,
   onAddToCart,
   onBuyNow,
-  onQuickView
+  onQuickView,
+  selectedCategory: propCategory,
+  onSelectCategory: propSetCategory
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [internalCategory, setInternalCategory] = useState<string>('all');
+  const selectedCategory = propCategory !== undefined ? propCategory : internalCategory;
+  const setSelectedCategory = (cat: string) => {
+    if (propSetCategory) {
+      propSetCategory(cat);
+    } else {
+      setInternalCategory(cat);
+    }
+  };
+
   const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
   // Default to 2 columns (Double view: Daen & Baen / Left & Right)
   const [gridCols, setGridCols] = useState<'double' | 'grid'>('double');
@@ -38,17 +51,20 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
     { id: 'accessories', label: 'Keyboards & Peripherals' }
   ];
 
-  const filteredProducts = products.filter(item => {
-    if (selectedCategory === 'all') return true;
-    return item.category === selectedCategory;
-  });
+  const sortedProducts = useMemo(() => {
+    const filtered = products.filter(item => {
+      if (item.approvalStatus && item.approvalStatus !== 'approved') return false;
+      if (selectedCategory === 'all') return true;
+      return item.category === selectedCategory;
+    });
 
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (sortBy === 'price-low') return a.price - b.price;
-    if (sortBy === 'price-high') return b.price - a.price;
-    if (sortBy === 'rating') return b.rating - a.rating;
-    return 0; // featured default
-  });
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'price-low') return a.price - b.price;
+      if (sortBy === 'price-high') return b.price - a.price;
+      if (sortBy === 'rating') return b.rating - a.rating;
+      return 0;
+    });
+  }, [products, selectedCategory, sortBy]);
 
   return (
     <section id="shop-catalog-section" className="bg-[#FAF8F5] text-stone-900 py-8 sm:py-12 lg:py-16 border-b border-stone-200/90 transition-colors duration-200">
@@ -181,4 +197,4 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
       </div>
     </section>
   );
-};
+});

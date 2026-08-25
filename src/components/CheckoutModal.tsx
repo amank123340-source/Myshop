@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import { CartItem, PlacedOrder, User } from '../types';
 import { UPIPaymentGateway } from './UPIPaymentGateway';
+import { LiveSecurityCameraModal } from './LiveSecurityCameraModal';
+import { Camera } from 'lucide-react';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -93,6 +95,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   } | null>(null);
 
   const [copiedUtr, setCopiedUtr] = useState(false);
+  const [isSecurityCameraOpen, setIsSecurityCameraOpen] = useState(false);
+  const [isSecurityCameraVerified, setIsSecurityCameraVerified] = useState(false);
   const geoTimeoutRef = useRef<number | null>(null);
 
   // Clear timeout on unmount
@@ -491,8 +495,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const handleUPIComplete = (upiDetails: {
     vpa: string;
     utr: string;
-    method: 'upi_qr' | 'upi_id' | 'upi_app';
+    method: 'upi_qr' | 'upi_id' | 'upi_app' | 'bank_transfer' | 'custom_qr';
     appUsed?: string;
+    receiverAccountLabel?: string;
   }) => {
     setIsProcessing(true);
     setTimeout(() => {
@@ -506,22 +511,51 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       };
       setUpiPaymentReceipt(receiptData);
       
+      const fullCustomerName = `${formData.firstName} ${formData.lastName}`.trim() || 'Customer';
+      const fullAddress = `${formData.address}, ${formData.city}, ${formData.state} - ${formData.zip}`.trim();
+      const vendorIdList: string[] = Array.from(new Set(cartItems.map(item => item.product.vendorId || 'VENDOR-8842')));
+
+      let methodDisplay = 'UPI Direct';
+      if (upiDetails.method === 'bank_transfer') {
+        methodDisplay = `Bank Transfer (IMPS/NEFT) - ${upiDetails.receiverAccountLabel || upiDetails.vpa}`;
+      } else if (upiDetails.method === 'custom_qr') {
+        methodDisplay = `Custom QR - ${upiDetails.receiverAccountLabel || upiDetails.vpa}`;
+      } else if (upiDetails.appUsed) {
+        methodDisplay = `UPI (${upiDetails.appUsed}) - ${upiDetails.receiverAccountLabel || upiDetails.vpa}`;
+      } else {
+        methodDisplay = `UPI (${upiDetails.vpa})`;
+      }
+
       const placedOrder: PlacedOrder = {
         id: newOrderId,
         date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         items: cartItems.map(item => ({
+          productId: item.product.id,
           name: item.product.name,
           quantity: item.quantity,
           price: item.product.price,
-          image: item.product.image
+          image: item.product.image,
+          vendorId: item.product.vendorId || 'VENDOR-8842',
+          sellerName: item.product.sellerName || 'अमन इलेक्ट्रॉनिक्स डिजिटल हब',
+          sellerPhone: item.product.sellerPhone || '+91 98765 43210',
+          category: item.product.category,
+          selectedColor: item.selectedColor
         })),
         total: totalAmount,
-        paymentMethod: upiDetails.appUsed ? `UPI (${upiDetails.appUsed})` : 'UPI (Mr aman / kmr660935@oksbi)',
+        paymentMethod: methodDisplay,
         utrNumber: upiDetails.utr,
         status: 'Confirmed',
         trackingNumber: 'DEL-EXP-' + Math.floor(1000000 + Math.random() * 9000000),
         estimatedDelivery: 'Tomorrow by 2:00 PM (Express ₹0)',
-        customerAddress: `${formData.address}, ${formData.city} - ${formData.zip}`
+        customerName: fullCustomerName,
+        customerPhone: formData.phone,
+        customerEmail: formData.email,
+        customerAddress: fullAddress,
+        customerCity: formData.city,
+        customerState: formData.state,
+        customerZip: formData.zip,
+        customerGps: geoLocation.lat && geoLocation.lng ? `${geoLocation.lat.toFixed(5)}, ${geoLocation.lng.toFixed(5)}` : undefined,
+        vendorIds: vendorIdList
       };
 
       setStep('confirmation');
@@ -537,21 +571,39 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       const newOrderId = 'QTM-IND-' + Math.floor(100000 + Math.random() * 900000);
       setOrderId(newOrderId);
 
+      const fullCustomerName = `${formData.firstName} ${formData.lastName}`.trim() || 'Customer';
+      const fullAddress = `${formData.address}, ${formData.city}, ${formData.state} - ${formData.zip}`.trim();
+      const vendorIdList: string[] = Array.from(new Set(cartItems.map(item => item.product.vendorId || 'VENDOR-8842')));
+
       const placedOrder: PlacedOrder = {
         id: newOrderId,
         date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         items: cartItems.map(item => ({
+          productId: item.product.id,
           name: item.product.name,
           quantity: item.quantity,
           price: item.product.price,
-          image: item.product.image
+          image: item.product.image,
+          vendorId: item.product.vendorId || 'VENDOR-8842',
+          sellerName: item.product.sellerName || 'अमन इलेक्ट्रॉनिक्स डिजिटल हब',
+          sellerPhone: item.product.sellerPhone || '+91 98765 43210',
+          category: item.product.category,
+          selectedColor: item.selectedColor
         })),
         total: totalAmount,
         paymentMethod: formData.paymentMethod === 'card' ? 'Debit/Credit Card (RuPay/Visa)' : formData.paymentMethod === 'netbanking' ? 'NetBanking' : 'Cash on Delivery (COD)',
         status: 'Confirmed',
         trackingNumber: 'DEL-EXP-' + Math.floor(1000000 + Math.random() * 9000000),
         estimatedDelivery: 'Tomorrow by 2:00 PM (Express ₹0)',
-        customerAddress: `${formData.address}, ${formData.city} - ${formData.zip}`
+        customerName: fullCustomerName,
+        customerPhone: formData.phone,
+        customerEmail: formData.email,
+        customerAddress: fullAddress,
+        customerCity: formData.city,
+        customerState: formData.state,
+        customerZip: formData.zip,
+        customerGps: geoLocation.lat && geoLocation.lng ? `${geoLocation.lat.toFixed(5)}, ${geoLocation.lng.toFixed(5)}` : undefined,
+        vendorIds: vendorIdList
       };
 
       setStep('confirmation');
@@ -648,7 +700,22 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {/* Live Camera Security Verification */}
+                  <button
+                    type="button"
+                    onClick={() => setIsSecurityCameraOpen(true)}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                      isSecurityCameraVerified
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                        : 'bg-slate-800 hover:bg-slate-700 border-amber-500/40 text-amber-300 hover:text-amber-200'
+                    }`}
+                    title="सुरक्षा कारणों से लाइव कैमरा एक्सेस सत्यापन"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{isSecurityCameraVerified ? 'Camera Verified ✓' : 'Live Camera Check 📷'}</span>
+                  </button>
+
                   {hasContactPicker && (
                     <button
                       type="button"
@@ -772,39 +839,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div>
-                <label htmlFor="checkout-email" className="block text-xs font-medium text-slate-300 mb-1">
-                  Email Address (For Receipt & Tracking) <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id="checkout-email"
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="your.name@gmail.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
-                />
-              </div>
-              <div>
-                <label htmlFor="checkout-phone" className="block text-xs font-medium text-slate-300 mb-1">
-                  Phone Number (For Delivery & UPI SMS) <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id="checkout-phone"
-                  name="tel"
-                  type="tel"
-                  required
-                  autoComplete="tel"
-                  placeholder="10-digit mobile number"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
-                />
-              </div>
+            <div>
+              <label htmlFor="checkout-phone" className="block text-xs font-medium text-slate-300 mb-1">
+                Phone Number (For Delivery & UPI SMS) <span className="text-orange-400">*</span>
+              </label>
+              <input
+                id="checkout-phone"
+                name="tel"
+                type="tel"
+                required
+                autoComplete="tel"
+                placeholder="10-digit mobile number"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+              />
             </div>
 
             <div>
@@ -1248,6 +1297,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
           </div>
         )}
+
+        {/* Live Security Camera Modal */}
+        <LiveSecurityCameraModal
+          isOpen={isSecurityCameraOpen}
+          onClose={() => setIsSecurityCameraOpen(false)}
+          onVerified={(snap) => {
+            setIsSecurityCameraVerified(true);
+          }}
+          title="चेकआउट सुरक्षा सत्यापन (Live Security Camera Check)"
+          subtitle="सुरक्षा कारणों से लाइव कैमरा एक्सेस द्वारा पहचान व एंटी-फ्रॉड सत्यापन"
+        />
 
       </div>
     </div>

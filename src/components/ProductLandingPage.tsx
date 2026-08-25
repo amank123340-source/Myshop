@@ -38,15 +38,22 @@ import {
   Bot,
   Compass,
   CheckCircle,
-  ExternalLink
+  ExternalLink,
+  Grid,
+  Search,
+  ArrowLeft
 } from 'lucide-react';
 import { Product } from '../types';
+import { SafeImage } from './SafeImage';
 
 interface ProductLandingPageProps {
   product: Product;
   onAddToCart: (product: Product, color?: string) => void;
   onBuyNow: (product: Product, color?: string) => void;
   onBackToShop: () => void;
+  onSelectProduct?: (product: Product) => void;
+  allProducts?: Product[];
+  onGoBack?: () => void;
 }
 
 // 10 Detailed Visual Slide Specifications matching user's uploaded images
@@ -179,7 +186,10 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
   product,
   onAddToCart,
   onBuyNow,
-  onBackToShop
+  onBackToShop,
+  onSelectProduct,
+  allProducts = [],
+  onGoBack
 }) => {
   const [selectedColor, setSelectedColor] = useState<string>('Charcoal Black');
   const [selectedStorage, setSelectedStorage] = useState<'12GB+256GB' | '16GB+512GB'>('12GB+256GB');
@@ -190,6 +200,10 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
   const [chargeProgress, setChargeProgress] = useState(38);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [touchEndX, setTouchEndX] = useState<number | null>(null);
+
+  // Category filter and search for continuous catalog browsing
+  const [catalogCategory, setCatalogCategory] = useState<string>('all');
+  const [catalogSearch, setCatalogSearch] = useState<string>('');
 
   const sliderRef = useRef<HTMLDivElement>(null);
 
@@ -278,28 +292,57 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
     }, 250);
   };
 
+  const otherProducts = allProducts.filter(p => p.id !== product.id);
+  const layer1Products = otherProducts.slice(0, 2);
+  const layer2Products = otherProducts.slice(2, 4);
+  const layer3Products = otherProducts.slice(4, 6);
+
+  const continuousCatalogProducts = otherProducts.filter(p => {
+    const matchesCategory = catalogCategory === 'all' || p.category === catalogCategory;
+    const matchesSearch = !catalogSearch.trim() || 
+      p.name.toLowerCase().includes(catalogSearch.toLowerCase()) || 
+      p.category.toLowerCase().includes(catalogSearch.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const categoriesList = [
+    { id: 'all', label: 'सभी सामान (All Items)' },
+    { id: 'phones', label: 'स्मार्टफोन्स (Phones)' },
+    { id: 'laptops', label: 'लैपटॉप्स (Laptops)' },
+    { id: 'computers', label: 'कंप्यूटर्स (PCs)' },
+    { id: 'tvs', label: 'स्मार्ट टीवी (TVs)' },
+    { id: 'cameras', label: 'कैमरे (Cameras)' },
+    { id: 'drones', label: 'ड्रोन (Drones)' },
+    { id: 'audio', label: 'ऑडियो व हेडफोन (Audio)' },
+    { id: 'tablets', label: 'टैबलेट्स (Tablets)' },
+    { id: 'wearables', label: 'स्मार्टवॉच (Wearables)' },
+  ];
+
   const currentSlide = ONEPLUS_15R_SLIDES[currentSlideIndex];
 
   return (
     <div id="oneplus-15r-landing-page" className="bg-[#080c14] text-white min-h-screen selection:bg-orange-500 selection:text-white font-sans pb-24">
       
       {/* 1. TOP BREADCRUMB & QUICK LAUNCH BAR */}
-      <div className="bg-[#0f1523] border-b border-slate-800/90 py-2.5 px-4 sm:px-8 sticky top-14 sm:top-18 z-30 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+      <div className="bg-[#0f1523] border-b border-slate-800/90 py-2.5 px-3 sm:px-8 sticky top-14 sm:top-18 z-30 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
+            {/* Real Step-by-Step Back Navigation Button */}
             <button 
-              onClick={onBackToShop}
-              className="hover:text-orange-400 transition-colors cursor-pointer flex items-center gap-1 font-semibold"
+              onClick={onGoBack || onBackToShop}
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold border border-slate-700 transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm shrink-0"
+              title="वापस जाएँ"
             >
-              <span>← All Products</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-orange-400" />
+              <span>वापस (Back)</span>
             </button>
-            <span className="text-slate-600">/</span>
-            <span className="text-orange-400 font-extrabold hidden sm:inline truncate max-w-xs md:max-w-md">
+            <span className="text-slate-600 hidden sm:inline">/</span>
+            <span className="text-orange-400 font-extrabold truncate hidden sm:inline max-w-xs md:max-w-md">
               OnePlus 15R 5G (Snapdragon 8 Gen 5 • 7400mAh)
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="hidden md:flex items-center gap-2 text-xs">
               <span className="text-slate-400">MRP:</span>
               <span className="text-slate-500 line-through">₹5,000</span>
@@ -1026,7 +1069,343 @@ export const ProductLandingPage: React.FC<ProductLandingPageProps> = ({
         </div>
       </section>
 
-      {/* 5. STICKY BOTTOM CHECKOUT BAR */}
+      {/* ========================================================= */}
+      {/* 5. CONTINUOUS BROWSING & RELATED TECH LAYERS */}
+      {/* ========================================================= */}
+      <section className="py-12 px-4 sm:px-8 max-w-7xl mx-auto border-t border-slate-800/80">
+        
+        {/* Layer 1: Frequently Bought Together (दाएँ और बाएँ) */}
+        {layer1Products.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
+                <h3 className="text-base sm:text-lg font-bold text-white font-['Outfit']">
+                  लाइन 1: अक्सर साथ खरीदे जाने वाले सामान (Frequently Bought Together)
+                </h3>
+              </div>
+              <span className="text-xs text-orange-400 font-extrabold uppercase">80% COMBO DEAL</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {layer1Products.map((p) => (
+                <div
+                  key={p.id}
+                  className="bg-[#121622] border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex gap-4 items-center justify-between transition-all"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <SafeImage
+                      src={p.image}
+                      alt={p.name}
+                      category={p.category}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover bg-slate-900 border border-slate-800 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="px-1.5 py-0.5 rounded bg-orange-600/30 text-orange-400 text-[10px] font-extrabold uppercase border border-orange-500/30 inline-block mb-1">
+                        MATCHING ACCESSORY
+                      </span>
+                      <h4 className="text-sm font-bold text-white truncate font-['Outfit']">
+                        {p.name}
+                      </h4>
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span className="text-base font-black text-orange-400 font-['Outfit']">
+                          ₹{p.price.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs text-slate-500 line-through">
+                          ₹{p.originalPrice?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => onSelectProduct && onSelectProduct(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-sky-400" />
+                      <span>देखें (View)</span>
+                    </button>
+                    <button
+                      onClick={() => onAddToCart(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Layer 2: Similar Category Upgrades (दाएँ और बाएँ) */}
+        {layer2Products.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                <h3 className="text-base sm:text-lg font-bold text-white font-['Outfit']">
+                  लाइन 2: समान श्रेणी के टॉप अपग्रेड्स (Alternative Flagship Devices)
+                </h3>
+              </div>
+              <span className="text-xs text-sky-400 font-extrabold uppercase">POPULAR PICKS</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {layer2Products.map((p) => (
+                <div
+                  key={p.id}
+                  className="bg-[#121622] border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex gap-4 items-center justify-between transition-all"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <SafeImage
+                      src={p.image}
+                      alt={p.name}
+                      category={p.category}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover bg-slate-900 border border-slate-800 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="px-1.5 py-0.5 rounded bg-sky-600/30 text-sky-400 text-[10px] font-extrabold uppercase border border-sky-500/30 inline-block mb-1">
+                        SUPER DEAL
+                      </span>
+                      <h4 className="text-sm font-bold text-white truncate font-['Outfit']">
+                        {p.name}
+                      </h4>
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span className="text-base font-black text-orange-400 font-['Outfit']">
+                          ₹{p.price.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs text-slate-500 line-through">
+                          ₹{p.originalPrice?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => onSelectProduct && onSelectProduct(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-sky-400" />
+                      <span>देखें (View)</span>
+                    </button>
+                    <button
+                      onClick={() => onAddToCart(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Layer 3: Trending Deals Customers Loved (दाएँ और बाएँ) */}
+        {layer3Products.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <h3 className="text-base sm:text-lg font-bold text-white font-['Outfit']">
+                  लाइन 3: ग्राहकों के अन्य पसंदीदा उपकरण (Trending Customer Favorites)
+                </h3>
+              </div>
+              <span className="text-xs text-emerald-400 font-extrabold uppercase">LIMITED STOCK</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {layer3Products.map((p) => (
+                <div
+                  key={p.id}
+                  className="bg-[#121622] border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex gap-4 items-center justify-between transition-all"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <SafeImage
+                      src={p.image}
+                      alt={p.name}
+                      category={p.category}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover bg-slate-900 border border-slate-800 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-600/30 text-emerald-400 text-[10px] font-extrabold uppercase border border-emerald-500/30 inline-block mb-1">
+                        80% SAVINGS
+                      </span>
+                      <h4 className="text-sm font-bold text-white truncate font-['Outfit']">
+                        {p.name}
+                      </h4>
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span className="text-base font-black text-orange-400 font-['Outfit']">
+                          ₹{p.price.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs text-slate-500 line-through">
+                          ₹{p.originalPrice?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => onSelectProduct && onSelectProduct(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer flex items-center gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-sky-400" />
+                      <span>देखें (View)</span>
+                    </button>
+                    <button
+                      onClick={() => onAddToCart(p)}
+                      className="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Section: Continuous Full Store Explorer */}
+        <div className="pt-8 border-t border-slate-800/80 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-orange-400">
+                <Grid className="w-4 h-4" />
+                <span>स्टोर के बाकी सभी सामान (Continuous Store Explorer)</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white font-['Outfit'] mt-1">
+                Explore All Products • Flat 80% Super Deals
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                पेज छोड़ने की ज़रूरत नहीं — यहीं से किसी भी सामान को तुरंत खोलें या कार्ट में जोड़ें।
+              </p>
+            </div>
+
+            {/* Instant Search Bar */}
+            <div className="relative min-w-[220px] sm:min-w-[260px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                placeholder="स्टोर में खोजें (Search)..."
+                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+              />
+              {catalogSearch && (
+                <button
+                  onClick={() => setCatalogSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            {categoriesList.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setCatalogCategory(cat.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  catalogCategory === cat.id
+                    ? 'bg-orange-600 text-white shadow-md shadow-orange-950/40'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Products Grid */}
+          {continuousCatalogProducts.length === 0 ? (
+            <div className="text-center py-10 bg-slate-900/40 rounded-2xl border border-slate-800 text-slate-400 text-xs">
+              कोई सामान नहीं मिला। कृपया दूसरा फ़िल्टर चुनें।
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+              {continuousCatalogProducts.map((p) => (
+                <div
+                  key={p.id}
+                  onClick={() => onSelectProduct && onSelectProduct(p)}
+                  className="bg-[#121622] border border-slate-800 hover:border-orange-500/60 rounded-2xl p-3.5 flex flex-col justify-between transition-all group cursor-pointer hover:shadow-xl"
+                >
+                  <div>
+                    <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-800 mb-3">
+                      <SafeImage
+                        src={p.image}
+                        alt={p.name}
+                        category={p.category}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black shadow-sm">
+                        80% OFF
+                      </span>
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-slate-300 text-[10px] font-mono capitalize">
+                        {p.category}
+                      </span>
+                    </div>
+
+                    <h4 className="text-sm font-bold text-white line-clamp-1 group-hover:text-orange-400 transition-colors font-['Outfit']">
+                      {p.name}
+                    </h4>
+                    <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                      {p.description ? p.description.slice(0, 60) : ''}
+                    </p>
+
+                    <div className="flex items-baseline gap-2 mt-2">
+                      <span className="text-base font-black text-orange-400 font-['Outfit']">
+                        ₹{p.price.toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-xs text-slate-500 line-through">
+                        ₹{p.originalPrice?.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-800/80">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onSelectProduct) onSelectProduct(p);
+                      }}
+                      className="flex-1 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-sky-400" />
+                      <span>देखें (View)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAddToCart(p);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-sm cursor-pointer transition-all"
+                      title="Add to Cart"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+      </section>
+
+      {/* 6. STICKY BOTTOM CHECKOUT BAR */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#0f1523]/95 backdrop-blur-md border-t border-slate-800 py-3 px-4 sm:px-8 shadow-2xl">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
